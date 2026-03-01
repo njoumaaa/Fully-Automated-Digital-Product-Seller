@@ -1,0 +1,594 @@
+{
+  "name": "Fully Automated Digital Product Seller",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "capture-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000001",
+      "name": "Webhook - Lead Capture",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse lead data from Instagram bio link / Landing page\nconst body = $input.first().json.body || $input.first().json;\n\nreturn [{\n  json: {\n    name: body.name || body.first_name || 'Friend',\n    email: body.email,\n    source: body.source || body.utm_source || 'instagram_bio',\n    leadMagnet: body.lead_magnet || 'free_guide',\n    capturedAt: new Date().toISOString(),\n    tags: ['new_lead', body.source || 'instagram'],\n    dayInSequence: 0\n  }\n}];"
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000002",
+      "name": "Parse Lead Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 400]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $env.LEADS_SHEET_URL }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000003",
+      "name": "Save Lead to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [440, 400]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Here's your free {{ $json.leadMagnet === 'free_guide' ? 'guide' : 'resource' }}, {{ $json.name }}! 🎁",
+        "message": "=Hi {{ $json.name }}! 👋\n\nThank you for signing up! I'm so excited you're here.\n\nAs promised, here's your free resource:\n\n📥 Download Link: {{ $env.LEAD_MAGNET_DOWNLOAD_URL }}\n\nThis guide covers:\n✅ [Key Point 1 - customize]\n✅ [Key Point 2 - customize]\n✅ [Key Point 3 - customize]\n\nTake your time going through it, and feel free to reply to this email if you have any questions.\n\nOver the next few days, I'll be sharing some exclusive tips and strategies with you. Keep an eye on your inbox!\n\nTo your success,\n[Your Name]\n\nP.S. The download link expires in 48 hours, so grab it now!",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000004",
+      "name": "Send Lead Magnet Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [660, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\": \"success\", \"message\": \"Check your email for your free resource!\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000005",
+      "name": "Respond - Lead Captured",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [660, 600]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "days"
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000006",
+      "name": "Wait Day 1",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [880, 400]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse Lead Data').first().json.email }}",
+        "subject": "=Day 1: The #1 mistake most people make...",
+        "message": "=Hi {{ $('Parse Lead Data').first().json.name }},\n\nDid you get a chance to check out the free guide I sent yesterday? If not, here's the link again: {{ $env.LEAD_MAGNET_DOWNLOAD_URL }}\n\nNow, let me share something that took me YEARS to learn...\n\nThe #1 mistake most people make is [CUSTOMIZE: your main lesson/insight].\n\nHere's why this matters:\n\n[CUSTOMIZE: 2-3 paragraphs of valuable content that positions you as an authority]\n\n🔑 Key takeaway: [One actionable tip they can implement today]\n\nTomorrow, I'll share [tease the next email topic].\n\nTalk soon,\n[Your Name]\n\nP.S. Hit reply and let me know - what's your biggest challenge with [your topic]? I read every response.",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000007",
+      "name": "Email Day 1 - Value",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1100, 400]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "days"
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000008",
+      "name": "Wait Day 2",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1320, 400]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse Lead Data').first().json.email }}",
+        "subject": "=Day 2: How I went from [Before] to [After]",
+        "message": "=Hi {{ $('Parse Lead Data').first().json.name }},\n\nToday I want to share my story with you...\n\n[CUSTOMIZE: Your personal story / case study]\n\nBefore:\n❌ [Pain point 1]\n❌ [Pain point 2]\n❌ [Pain point 3]\n\nAfter:\n✅ [Result 1]\n✅ [Result 2]\n✅ [Result 3]\n\nThe turning point? [CUSTOMIZE: What changed everything]\n\nI've packaged everything I learned into a step-by-step system. But more on that soon...\n\nFor now, here's a quick win you can implement today:\n\n💡 [CUSTOMIZE: Actionable tip]\n\nTomorrow, I'll share the exact framework I use. Stay tuned!\n\n[Your Name]",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000009",
+      "name": "Email Day 2 - Story",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1540, 400]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "days"
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000010",
+      "name": "Wait Day 3",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1760, 400]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse Lead Data').first().json.email }}",
+        "subject": "=Day 3: The 3-step framework that changes everything",
+        "message": "=Hi {{ $('Parse Lead Data').first().json.name }},\n\nOver the past 2 days, I've shared some valuable insights. Today, let me give you the full framework.\n\n🏗️ The [Your Framework Name] Method:\n\nStep 1: [CUSTOMIZE]\n→ [Brief explanation]\n\nStep 2: [CUSTOMIZE]\n→ [Brief explanation]\n\nStep 3: [CUSTOMIZE]\n→ [Brief explanation]\n\nThis is exactly what I teach in my [Product Name]. It includes:\n\n📦 What's inside:\n• [Module/Feature 1]\n• [Module/Feature 2]\n• [Module/Feature 3]\n• [Module/Feature 4]\n• [Bonus 1]\n• [Bonus 2]\n\nI'll tell you more about it tomorrow, including a special offer just for email subscribers.\n\nStay tuned! 🚀\n\n[Your Name]",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000011",
+      "name": "Email Day 3 - Framework",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1980, 400]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "days"
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000012",
+      "name": "Wait Day 4",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2200, 400]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse Lead Data').first().json.email }}",
+        "subject": "=[SPECIAL OFFER] Your exclusive access is ready 🔓",
+        "message": "=Hi {{ $('Parse Lead Data').first().json.name }},\n\nThis is the email I've been building up to.\n\nOver the past 3 days, you've learned:\n✅ [Recap lesson 1]\n✅ [Recap lesson 2]\n✅ [Recap lesson 3]\n\nBut what if you could get the COMPLETE system?\n\nIntroducing: [YOUR PRODUCT NAME] 🚀\n\nEverything you need to [achieve desired outcome], all in one place.\n\n📦 What you get:\n• [Feature 1] (Value: $XX)\n• [Feature 2] (Value: $XX)\n• [Feature 3] (Value: $XX)\n• [Bonus 1] (Value: $XX)\n• [Bonus 2] (Value: $XX)\n\n💰 Total Value: $XXX\n🎯 Your Price: $XX (Email subscriber special!)\n\n👉 Get instant access: {{ $env.PRODUCT_SALES_PAGE_URL }}\n\n⏰ This special pricing is available for 48 hours only.\n\n🛡️ 30-Day Money-Back Guarantee - Zero risk.\n\nIf you have any questions, just reply to this email.\n\nTo your success,\n[Your Name]\n\nP.S. Remember - you get instant digital delivery. Start within minutes!",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000013",
+      "name": "Email Day 4 - Sales Offer",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [2420, 400]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "days"
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000014",
+      "name": "Wait Day 5",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2640, 400]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse Lead Data').first().json.email }}",
+        "subject": "=⏰ Last chance - offer expires tonight",
+        "message": "=Hi {{ $('Parse Lead Data').first().json.name }},\n\nJust a quick reminder - the special email subscriber pricing for [PRODUCT NAME] expires TONIGHT.\n\n👉 {{ $env.PRODUCT_SALES_PAGE_URL }}\n\nHere's what others are saying:\n\n⭐ \"[Testimonial 1]\" - [Customer Name]\n⭐ \"[Testimonial 2]\" - [Customer Name]\n⭐ \"[Testimonial 3]\" - [Customer Name]\n\nAfter tonight, the price goes back to $XX.\n\nDon't miss out:\n👉 {{ $env.PRODUCT_SALES_PAGE_URL }}\n\n🛡️ Remember: 30-day money-back guarantee. Try it risk-free.\n\n[Your Name]\n\nP.S. If cost is an issue, reply and let me know. I might be able to help.",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000015",
+      "name": "Email Day 5 - Urgency Close",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [2860, 400]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "product-purchased",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000016",
+      "name": "Webhook - Purchase Made",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 800]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse purchase data from payment processor (Stripe, Gumroad, etc.)\nconst body = $input.first().json.body || $input.first().json;\n\nreturn [{\n  json: {\n    customerName: body.customer_name || body.name || 'Valued Customer',\n    customerEmail: body.customer_email || body.email,\n    productName: body.product_name || body.product || '[PRODUCT NAME]',\n    amount: body.amount || body.total || '0',\n    currency: body.currency || 'USD',\n    orderId: body.order_id || body.payment_intent || `ORD-${Date.now()}`,\n    purchasedAt: new Date().toISOString(),\n    paymentMethod: body.payment_method || 'card'\n  }\n}];"
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000017",
+      "name": "Parse Purchase Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 800]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $env.LEADS_SHEET_URL }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Customers"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000018",
+      "name": "Save Customer",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [440, 800]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.customerEmail }}",
+        "subject": "=🎉 Your order is confirmed! Here's your access",
+        "message": "=Hi {{ $json.customerName }}! 🎉\n\nThank you for your purchase! Your order has been confirmed.\n\n📋 Order Details:\n━━━━━━━━━━━━━━━\n🆔 Order ID: {{ $json.orderId }}\n📦 Product: {{ $json.productName }}\n💰 Amount: {{ $json.currency }} {{ $json.amount }}\n━━━━━━━━━━━━━━━\n\n📥 Access Your Product:\n👉 {{ $env.PRODUCT_DELIVERY_URL }}\n\nPassword: {{ $env.PRODUCT_ACCESS_PASSWORD || 'Check your separate login email' }}\n\n📚 Getting Started:\n1. Click the link above\n2. Log in with your email\n3. Start with Module 1\n4. Join the community group: {{ $env.COMMUNITY_URL || '[Community Link]' }}\n\nIf you have ANY questions, just reply to this email. I'm here to help!\n\nWelcome aboard! 🚀\n\n[Your Name]",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000019",
+      "name": "Deliver Product",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [660, 800]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "=💰 *NEW SALE!* 💰\n\n👤 Customer: {{ $json.customerName }}\n📧 {{ $json.customerEmail }}\n📦 Product: {{ $json.productName }}\n💵 Amount: {{ $json.currency }} {{ $json.amount }}\n🆔 Order: {{ $json.orderId }}\n\n🎉 Cha-ching!",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000020",
+      "name": "Notify - New Sale",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [880, 800]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\": \"success\", \"message\": \"Product delivered successfully\"}",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000021",
+      "name": "Respond - Purchase OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [880, 950]
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "days"
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000022",
+      "name": "Wait 3 Days After Purchase",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1100, 800]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse Purchase Data').first().json.customerEmail }}",
+        "subject": "=How's it going? + Something special for you 🎁",
+        "message": "=Hi {{ $('Parse Purchase Data').first().json.customerName }},\n\nIt's been a few days since you got access to {{ $('Parse Purchase Data').first().json.productName }}. How's it going?\n\nI wanted to check in and also let you know about something special...\n\n🚀 Introducing: [PREMIUM PRODUCT NAME]\n\nThis is the next level - for those who are serious about [achieving X].\n\nWhat's included:\n🔥 [Premium Feature 1]\n🔥 [Premium Feature 2]\n🔥 [Premium Feature 3]\n🔥 [Premium Feature 4]\n🔥 1-on-1 support/coaching\n\nAs a valued customer, you get an exclusive discount:\n\n💰 Regular Price: $XXX\n🎯 Your Exclusive Price: $XX (XX% off!)\n\n👉 Upgrade now: {{ $env.UPSELL_PAGE_URL }}\n\nThis customer-only pricing won't last forever.\n\nLet me know if you have questions!\n\n[Your Name]",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000023",
+      "name": "Upsell Premium Version",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1320, 800]
+    },
+    {
+      "parameters": {
+        "amount": 7,
+        "unit": "days"
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000024",
+      "name": "Wait 7 More Days",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1540, 800]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse Purchase Data').first().json.customerEmail }}",
+        "subject": "=Can I ask you a quick favor? ⭐",
+        "message": "=Hi {{ $('Parse Purchase Data').first().json.customerName }},\n\nYou've had {{ $('Parse Purchase Data').first().json.productName }} for about a week now.\n\nI hope you're finding it valuable! If so, I'd really appreciate a quick testimonial.\n\nJust reply to this email with:\n• What you found most helpful\n• Any results you've seen\n• Would you recommend it?\n\nYour feedback helps me improve the product and helps others who are on the fence.\n\nThank you so much!\n\n[Your Name]\n\nP.S. If there's anything that could be better, I want to hear that too! I'm always improving.",
+        "options": {}
+      },
+      "id": "j1b2c3d4-0010-4000-8000-000000000025",
+      "name": "Ask for Testimonial",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1760, 800]
+    }
+  ],
+  "connections": {
+    "Webhook - Lead Capture": {
+      "main": [
+        [
+          {
+            "node": "Parse Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Lead Data": {
+      "main": [
+        [
+          {
+            "node": "Save Lead to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Lead to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Send Lead Magnet Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond - Lead Captured",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Lead Magnet Email": {
+      "main": [
+        [
+          {
+            "node": "Wait Day 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Day 1": {
+      "main": [
+        [
+          {
+            "node": "Email Day 1 - Value",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Day 1 - Value": {
+      "main": [
+        [
+          {
+            "node": "Wait Day 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Day 2": {
+      "main": [
+        [
+          {
+            "node": "Email Day 2 - Story",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Day 2 - Story": {
+      "main": [
+        [
+          {
+            "node": "Wait Day 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Day 3": {
+      "main": [
+        [
+          {
+            "node": "Email Day 3 - Framework",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Day 3 - Framework": {
+      "main": [
+        [
+          {
+            "node": "Wait Day 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Day 4": {
+      "main": [
+        [
+          {
+            "node": "Email Day 4 - Sales Offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Day 4 - Sales Offer": {
+      "main": [
+        [
+          {
+            "node": "Wait Day 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Day 5": {
+      "main": [
+        [
+          {
+            "node": "Email Day 5 - Urgency Close",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Purchase Made": {
+      "main": [
+        [
+          {
+            "node": "Parse Purchase Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Purchase Data": {
+      "main": [
+        [
+          {
+            "node": "Save Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Customer": {
+      "main": [
+        [
+          {
+            "node": "Deliver Product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliver Product": {
+      "main": [
+        [
+          {
+            "node": "Notify - New Sale",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond - Purchase OK",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait 3 Days After Purchase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 3 Days After Purchase": {
+      "main": [
+        [
+          {
+            "node": "Upsell Premium Version",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsell Premium Version": {
+      "main": [
+        [
+          {
+            "node": "Wait 7 More Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 7 More Days": {
+      "main": [
+        [
+          {
+            "node": "Ask for Testimonial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "1",
+  "meta": {
+    "instanceId": ""
+  },
+  "tags": [
+    {
+      "name": "Digital Product"
+    },
+    {
+      "name": "Email Funnel"
+    },
+    {
+      "name": "Passive Income"
+    }
+  ],
+  "pinData": {}
+}
